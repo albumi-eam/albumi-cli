@@ -28,7 +28,7 @@ Same underlying code path. Choosing between them is about who's driving, not abo
 ## Deterministic vs stateful
 
 - `validate` — pure function over local JSON. No network. Safe to re-run constantly.
-- `audit` — pure function over local JSON. No network. ~70 EAM checks.
+- `audit` — pure function over local JSON. No network. 84 EAM checks.
 - `pull` — reads from server (needs auth).
 - `push` — writes to server as an ACR (needs auth, reviewable).
 
