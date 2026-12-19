@@ -63,6 +63,9 @@ The code does not run these. Their IDs start with \`J-\` so they never clash wit
 - **J-AC2** SaaS apps with infrastructure components [INFO] — hostingType Saas apps usually don't own infrastructure
 - **J-AC3** Interface protocol vs integration protocol [WARNING] — the protocol of the interfaces an integration uses (sourceInterfaceId/targetInterfaceId) should match the integration's protocol
 
+### Data flows
+- **J-DF1** CRUD consistency along an integration chain [WARNING] — when A creates a data object and passes it on through B to C, the apps downstream should read or update it, not create it again (DF5 and DF8 look at one integration or one app at a time)
+
 ### Lifecycle
 - **J-LC1** EOL apps without a decommissioning initiative [CRITICAL] — lifecycleEndOfLifeDate passed and no initiative has the app in scope with impactType Remove
 - **J-LC2** Phase-out apps without a migration initiative [WARNING] — in phase-out and in no initiative's scope

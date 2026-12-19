@@ -133,7 +133,7 @@ Workspace commands (also exposed as MCP tools):
   pull [--workspace <id>] [-o <file>]      Download workspace as local JSON (lists workspaces if --workspace omitted)
   validate <file> [--json]                 Schema + referential integrity check (deterministic, safe for CI)
   audit <file> [--severity <level>] [--json]
-                                           EAM analysis across ~70 checks (deterministic)
+                                           EAM analysis across 84 checks (deterministic)
   push <file> [--workspace <id>] [--name <acr>]
                                            Upload as an ACR (Architecture Change Request)
 

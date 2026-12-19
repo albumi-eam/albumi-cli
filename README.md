@@ -40,7 +40,7 @@ Four operations, exposed both as CLI subcommands and as MCP tools:
 |------|-----|------|
 | `pull_workspace` | `albumi pull` | Download an Albumi workspace as local JSON |
 | `validate` | `albumi validate` | Schema + referential-integrity check. Deterministic, no LLM. |
-| `audit` | `albumi audit` | ~70 EAM architecture checks across 16 categories. Deterministic, no LLM. |
+| `audit` | `albumi audit` | 84 EAM architecture checks across 17 categories. Deterministic, no LLM. |
 | `push_workspace` | `albumi push` | Upload changes as a reviewable Architecture Change Request |
 
 CLI exits `0` on success, `1` on failure — safe for CI pipelines and pre-commit hooks. Run `albumi --help` for the full reference.

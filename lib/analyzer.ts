@@ -1,6 +1,6 @@
 /**
  * Deterministic EAM analysis checks.
- * ~70 checks across 16 categories that can run in code without AI judgment.
+ * 84 checks across 17 categories that can run in code without AI judgment.
  */
 
 // Enum values — checked-in copies synced from the canonical source in the
