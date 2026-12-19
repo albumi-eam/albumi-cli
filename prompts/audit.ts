@@ -20,77 +20,68 @@ jq '.integrations[] | select(.dataObjects | length == 0) | .name' f     # integr
 jq '[.applications[] | select(.lifecycleActiveDate == null)] | length' f # apps without lifecycle
 \`\`\`
 
-## 60-Check EAM Analysis Checklist
+## Field values in the file
 
-### 1. Structural Integrity (8 checks)
-- **S1** Duplicate entity names within type [WARNING] — same name on multiple apps/integrations suggests data quality issue
-- **S2** Self-referencing integrations [WARNING] — source = target makes no sense
-- **S3** Duplicate integration pairs [WARNING] — same source→target pair may indicate modeling error
-- **S4** Port direction consistency [CRITICAL] — source port should be output, target port should be input
-- **S5** Port ownership mismatch [CRITICAL] — port must belong to the correct application
-- **S6** Capability level vs hierarchy position [WARNING] — level=1 shouldn't be a child of another capability
-- **S7** Hierarchy depth violations [INFO/WARNING] — organizations >5 levels deep, capabilities >4 levels
-- **S8** Orphaned hierarchy nodes [INFO] — nodes with parentId pointing to non-existent parent
+Enum values are PascalCase, as in the workspace schema. The file leaves out a field whose value is the server's default, so an absent field is not a gap. When absent: status is Active, classification is Internal, applicationType is BusinessApplication, integrationType is Api, initiator is Push, deliveryPattern is RequestResponse, and an initiative's type is Migration and its status Planning. An initiative's scope is \`scopeItems\`: applications (\`entityType: "application"\`, with impactType Add, Modify or Remove) and capabilities (\`entityType: "capability"\`).
 
-### 2. Data Quality (10 checks)
-- **DQ1** Applications missing businessCriticality [CRITICAL for active apps] — essential for risk assessment
-- **DQ2** Applications missing functional/technical fit [WARNING] — needed for TIME classification
-- **DQ3** TIME classification inconsistency vs fit matrix [WARNING] — TIME should correlate with fit scores
-- **DQ4** Applications without capabilities [WARNING] — unmapped apps indicate incomplete model
-- **DQ5** Applications without IT components [INFO] — may indicate missing technology mapping
-- **DQ6** Integrations missing technical details [WARNING] — protocol, format, auth, frequency
-- **DQ7** Entities missing descriptions [INFO] — measure coverage % across all entity types
-- **DQ8** Entities assigned to root org only [INFO] — suggests incomplete org assignment
-- **DQ9** Data objects missing classification [CRITICAL if PII/PCI, WARNING otherwise]
-- **DQ10** PII/PCI data with too-low classification [CRITICAL] — PII data classified as "public" is a risk
+## Checks the \`audit\` tool runs
 
-### 3. Architecture Consistency (6 checks)
-- **AC1** Cloud provider set without cloud hosting [WARNING] — inconsistent metadata
-- **AC2** Cloud hosting without cloud provider [INFO] — missing provider info
-- **AC3** SaaS apps with infrastructure components [INFO] — SaaS usually doesn't own infra
-- **AC4** Integration protocol/pattern mismatches [WARNING] — kafka+request_response, sftp+real_time
-- **AC5** Auth "none" on sensitive data integrations [CRITICAL] — security gap
-- **AC6** Port protocol vs integration protocol mismatch [WARNING] — should align
-### 4. Lifecycle Coherence (8 checks)
-- **LC1** Date order violations [CRITICAL] — Plan ≤ PhaseIn ≤ Active ≤ PhaseOut ≤ EndOfLife
-- **LC2** EOL apps without decommission initiative [CRITICAL] — risk of unmigrated dependencies
-- **LC3** Phase-out apps without migration initiative [WARNING] — should have a plan
-- **LC4** EOL IT components used by active apps [CRITICAL] — unsupported technology risk
-- **LC5** Active integrations to EOL/phase-out apps [CRITICAL/WARNING] — dependency on retiring systems
-- **LC6** Active apps without any lifecycle dates [WARNING] — no lifecycle management
-- **LC7** EOL dates > 2 years ago [WARNING] — likely stale data, entity should have been decommissioned
-- **LC8** Initiative date inconsistencies [WARNING] — endDate before startDate, status vs dates mismatch
+These run in code; read their IDs from the tool output and do not repeat them by hand. \`validate\` already covers broken references and parent cycles.
 
-### 5. Network Analysis (6 checks)
-- **NA1** Integration hub detection [WARNING/CRITICAL] — apps with >10 integrations are single points of failure
-- **NA2** Isolated applications [INFO] — zero integrations may indicate incomplete modeling
-- **NA3** Circular integration dependencies [WARNING] — A→B→C→A creates brittleness
-- **NA4** Data flows without data objects [WARNING] — integration should specify what data moves
-- **NA5** CRUD consistency across integration path [WARNING] — if A creates data, B should read it (not create)
-- **NA6** Multiple data masters [WARNING/CRITICAL] — multiple apps "create" the same data object
-### 6. Portfolio Health (10 checks)
-- **PH1** TIME distribution analysis [CRITICAL/WARNING/INFO] — >30% eliminate/migrate is concerning
-- **PH2** Business-critical apps marked eliminate/migrate [CRITICAL] — high risk if critical app is on the way out
-- **PH3** Capability coverage gaps [CRITICAL/WARNING] — high-importance capabilities with zero apps
-- **PH4** Capability over-concentration / SPOF [WARNING] — critical capability served by only one app
-- **PH5** Technology monoculture vs fragmentation [WARNING] — too many or too few distinct IT components
-- **PH6** License type distribution [INFO] — awareness of commercial vs open source vs custom
-- **PH7** Hosting distribution [INFO] — on-prem vs cloud vs hybrid balance
-- **PH8** Initiative coverage assessment [CRITICAL/WARNING] — migrate/eliminate apps without an initiative
-- **PH9** Initiative impact overlap [CRITICAL] — multiple conflicting initiatives on the same app
-- **PH10** Stale initiatives [WARNING] — overdue, never-started, or stuck in planned state
+- **Structural (S1–S5):** duplicate names, self-referencing integrations, duplicate source→target pairs, interface direction, interface ownership.
+- **Data quality (DQ1–DQ4):** apps missing businessCriticality, apps missing functional/technical fit, apps without capabilities, integrations missing technical details.
+- **Architecture consistency (AC1–AC2):** cloud provider without cloud hosting, protocol vs delivery pattern mismatches.
+- **Lifecycle (LC1–LC7):** date order, EOL IT components used by active apps, active integrations to EOL/phase-out apps, integrations without lifecycle dates, integrations outliving a retiring app, active apps and IT components without lifecycle dates.
+- **Network (NA1–NA4):** integration hubs, isolated apps, data flows without data objects, multiple data masters.
+- **Data flow (DF1–DF8):** orphan data object references, data object missing in source or target app, operation mismatches, no system of record, sensitive data not mapped to any app, data origin gaps.
+- **Compliance (CR1–CR4):** auth None on sensitive data, PII/PCI on unencrypted protocols, PII without retention period, ownership gaps.
+- **Portfolio health (PH1–PH5):** EOL waves, capabilities served only by retiring apps, stale plans, phase-out without successor, zombie apps.
+- **Technology risk (TR1–TR6):** vendor concentration, single-vendor app stacks, EOL IT components, license type concentration, orphaned IT components, no shared technology per capability.
+- **Initiative alignment (IA1–IA8):** Eliminate/Migrate apps without an initiative, Invest app with a Remove impact, stale initiatives, initiatives without applications, overlapping initiatives, decommissioning that leaves integrations unaddressed, Done initiative whose removed app is still active.
+- **Organizational coverage (OC1, OC2, OC4, OC5):** active orgs without apps, ownership concentration, orgs losing all active apps, cross-org integrations.
+- **Cross-mapping (CM1–CM3):** app capability vs data object capabilities, cross-org data object and IT component usage.
+- **Redundancy (RR1–RR4):** leaf capability with 3+ active apps, same capability and application type, duplicate data object names, Tolerate and Invest apps on one capability.
+- **Migration planning (MP1–MP4):** Eliminate apps with active integrations (as target or source), mission-critical apps marked Eliminate, consolidation initiatives on Tolerate/Eliminate apps.
+- **Data governance (DG1, DG2, DG4, DG6):** unreferenced data objects, sensitive data through integrations without authentication, restricted/PCI data on Tolerate/Eliminate apps, PCI scope sprawl.
+- **Complexity (CX1–CX6):** god apps, integration fan-out and fan-in, deep hierarchies, apps with many data objects, circular integration chains.
+- **Strategic alignment (SA1–SA6):** Invest apps without lifecycle dates, Tolerate apps without a phase-out plan, important capabilities served only by insufficient-fit apps, Invest apps on low-importance capabilities, mission-critical apps with insufficient fit, leaf capabilities without apps.
 
-### 7. Compliance & Risk (10 checks)
-- **CR1** GDPR apps ↔ PII data objects correlation [CRITICAL/WARNING] — gdprRelevant apps should handle PII data objects
-- **CR2** PCI DSS apps ↔ PCI data objects correlation [CRITICAL] — pciDssRelevant apps should handle PCI data
-- **CR3** SOX apps without adequate controls [WARNING] — soxRelevant apps need owner, criticality, lifecycle
-- **CR4** Restricted data on unauthenticated integrations [CRITICAL] — auth=none with restricted/confidential data
-- **CR5** PII/PCI data on unencrypted protocols [CRITICAL] — http, ftp carrying sensitive data
-- **CR6** PII data without retention period [WARNING] — GDPR requires defined retention
-- **CR7** Sensitive data not mapped to any app [WARNING] — data objects with PII/PCI not referenced by any application
-- **CR8** Entity ownership gaps [WARNING/CRITICAL] — applications without ownerUserId
-- **CR9** Archived entities still referenced [WARNING] — archived orgs/capabilities still used by active entities
-- **CR10** Compliance flag coverage [WARNING] — % of apps with explicit GDPR/PCI/SOX assessment
+## Judgment checks (apply by hand)
+
+The code does not run these. Their IDs start with \`J-\` so they never clash with the tool's IDs.
+
+### Structure and data quality
+- **J-ST1** Capability level vs hierarchy position [WARNING] — a level 1 capability should have no parent; a child should sit one level below its parent
+- **J-DQ1** TIME classification vs fit [WARNING] — timeClassification should agree with functionalFit/technicalFit (e.g. Invest with Insufficient fit, Eliminate with Excellent fit)
+- **J-DQ2** Applications without IT components [INFO] — may indicate missing technology mapping
+- **J-DQ3** Entities missing descriptions [INFO] — measure coverage % across all entity types
+- **J-DQ4** Entities assigned to the root organization only [INFO] — suggests incomplete org assignment
+- **J-DQ5** PII/PCI data with too low a classification [CRITICAL] — piiFlag or pciFlag with classification Public, or left at the default Internal
+
+### Architecture consistency
+- **J-AC1** Cloud hosting without cloud provider [INFO] — hostingType Cloud or Hybrid but no cloudProvider
+- **J-AC2** SaaS apps with infrastructure components [INFO] — hostingType Saas apps usually don't own infrastructure
+- **J-AC3** Interface protocol vs integration protocol [WARNING] — the protocol of the interfaces an integration uses (sourceInterfaceId/targetInterfaceId) should match the integration's protocol
+
+### Lifecycle
+- **J-LC1** EOL apps without a decommissioning initiative [CRITICAL] — lifecycleEndOfLifeDate passed and no initiative has the app in scope with impactType Remove
+- **J-LC2** Phase-out apps without a migration initiative [WARNING] — in phase-out and in no initiative's scope
+- **J-LC3** EOL dates more than 2 years ago [WARNING] — likely stale data; the entity should have been decommissioned
+- **J-LC4** Initiative date inconsistencies [WARNING] — endDate before startDate, status Done with endDate in the future, status Planning with startDate in the past
+
+### Portfolio health
+- **J-PH1** TIME distribution [CRITICAL/WARNING/INFO] — more than 30% Eliminate/Migrate is concerning
+- **J-PH2** Business-critical apps marked Eliminate/Migrate [CRITICAL] — businessCriticality MissionCritical or BusinessCritical on the way out (MP3 covers MissionCritical + Eliminate)
+- **J-PH3** Capability single point of failure [WARNING] — a High-importance capability served by only one active app
+- **J-PH4** Technology monoculture vs fragmentation [WARNING] — too many or too few distinct IT components
+- **J-PH5** Hosting distribution [INFO] — on-premise vs cloud vs hybrid vs SaaS balance
+
+### Compliance and risk
+- **J-CR1** GDPR apps ↔ PII data objects [CRITICAL/WARNING] — gdprRelevant apps should handle PII data objects, and apps handling PII should be gdprRelevant
+- **J-CR2** PCI DSS apps ↔ PCI data objects [CRITICAL] — the same for pciDssRelevant and pciFlag
+- **J-CR3** SOX apps without adequate controls [WARNING] — soxRelevant apps need an owner, businessCriticality and lifecycle dates
+- **J-CR4** Archived entities still referenced [WARNING] — organizations, capabilities or data objects with status Archived still used by active entities
+- **J-CR5** Compliance flag coverage [WARNING] — % of apps with an explicit GDPR/PCI/SOX assessment
 
 ## Report Format
 
@@ -116,7 +107,7 @@ When the user asks to fix issues:
 export function registerAuditPrompt(server: McpServer) {
   server.prompt(
     "audit",
-    "Comprehensive 60-check architecture audit. Covers structural integrity, data quality, lifecycle, network analysis, portfolio health, and compliance.",
+    "Architecture audit: the deterministic checks of the audit tool plus judgment checks on top. Covers structure, data quality, lifecycle, data flows, portfolio health, technology, initiatives and compliance.",
     async () => ({
       messages: [
         {
