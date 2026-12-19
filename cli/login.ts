@@ -1,16 +1,20 @@
 #!/usr/bin/env tsx
 /**
- * CLI Login Flow for Albumi MCP Server.
+ * CLI login: get an API key for this machine from an Albumi server.
  *
- * Usage: tsx tools/workspace-mcp/cli/login.ts <api-url>
- * Example: tsx tools/workspace-mcp/cli/login.ts http://localhost:4000
+ * Usage: albumi login [<server-url>] [--manual]
+ * The server is the address you open Albumi at, e.g. https://albumi.example.com.
+ * Without it: $ALBUMI_API_URL, then https://my.albumi.app.
  *
  * Flow:
  * 1. Starts a local HTTP server on a random port
- * 2. Opens the browser to the MCP authorization page
- * 3. User authenticates
- * 4. Backend redirects to local callback with account-scoped token
- * 5. Token is stored in ~/.albumi/credentials.json
+ * 2. Opens the browser at <server>/auth/mcp-authorize
+ * 3. User signs in and authorizes
+ * 4. The server redirects to the local callback with an API key
+ * 5. The server address and key are stored in ~/.albumi/credentials.json
+ *
+ * With --manual (and over SSH) no local server is started: the page shows the key and the user
+ * pastes it into the terminal.
  */
 
 import * as http from "http";
@@ -18,7 +22,9 @@ import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import * as readline from "readline";
-import { exec } from "child_process";
+import { execFile } from "child_process";
+
+const DEFAULT_API_URL = "https://my.albumi.app";
 
 interface CallbackParams {
   token?: string;
@@ -30,95 +36,101 @@ function getConfigDir(): string {
   return process.env.ALBUMI_CONFIG_DIR || path.join(os.homedir(), ".albumi");
 }
 
+/**
+ * The server's origin, for "https://albumi.example.com/anything" too. The CLI calls
+ * <origin>/api/... and <origin>/auth/..., so a path cannot be kept.
+ */
+export function serverOrigin(input: string): string {
+  let url: URL;
+  try {
+    url = new URL(input);
+  } catch {
+    throw new Error(`"${input}" is not a URL. Example: albumi login https://albumi.example.com`);
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error(`The server address must start with https:// or http://, got "${input}"`);
+  }
+  return url.origin;
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function page(title: string, color: string, body: string): string {
+  return `
+    <html><body style="font-family: system-ui; padding: 40px; text-align: center;">
+      <h2 style="color: ${color};">${title}</h2>
+      ${body}
+      <p style="color: #666;">You can close this window.</p>
+    </body></html>
+  `;
+}
+
 function openBrowser(url: string): void {
-  const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "start" : "xdg-open";
-  if (process.platform === "win32") {
-    exec(`${cmd} "" "${url}"`);
+  // Arguments, not a shell command line: the URL holds the server address the user typed.
+  // On failure the user opens the printed URL by hand.
+  const ignore = () => {};
+  if (process.platform === "darwin") {
+    execFile("open", [url], ignore);
+  } else if (process.platform === "win32") {
+    execFile("rundll32", ["url.dll,FileProtocolHandler", url], ignore);
   } else {
-    exec(`${cmd} "${url}"`);
+    execFile("xdg-open", [url], ignore);
   }
 }
 
-async function login(apiUrl: string): Promise<void> {
-  // Normalize API URL (remove trailing slash)
-  apiUrl = apiUrl.replace(/\/+$/, "");
+/** Stores the server and key, readable by the current user only. */
+function saveCredentials(apiUrl: string, token: string, email: string): string {
+  const configDir = getConfigDir();
+  fs.mkdirSync(configDir, { recursive: true, mode: 0o700 });
+  const file = path.join(configDir, "credentials.json");
+  const credentials = { apiUrl, token, email, createdAt: new Date().toISOString() };
+  fs.writeFileSync(file, JSON.stringify(credentials, null, 2), { mode: 0o600 });
+  fs.chmodSync(file, 0o600);
+  return file;
+}
 
+async function login(apiUrl: string): Promise<void> {
   console.log(`\nAuthenticating with ${apiUrl}...\n`);
 
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       const url = new URL(req.url || "/", `http://localhost`);
 
-      if (url.pathname === "/callback") {
-        const params: CallbackParams = {
-          token: url.searchParams.get("token") || undefined,
-          email: url.searchParams.get("email") || undefined,
-          error: url.searchParams.get("error") || undefined,
-        };
-
-        if (params.error) {
-          res.writeHead(200, { "Content-Type": "text/html" });
-          res.end(`
-            <html><body style="font-family: system-ui; padding: 40px; text-align: center;">
-              <h2 style="color: #dc2626;">Authentication Failed</h2>
-              <p>${params.error}</p>
-              <p style="color: #666;">You can close this window.</p>
-            </body></html>
-          `);
-          server.close();
-          reject(new Error(params.error));
-          return;
-        }
-
-        if (!params.token) {
-          res.writeHead(200, { "Content-Type": "text/html" });
-          res.end(`
-            <html><body style="font-family: system-ui; padding: 40px; text-align: center;">
-              <h2 style="color: #dc2626;">Invalid Response</h2>
-              <p>Missing token in callback.</p>
-              <p style="color: #666;">You can close this window.</p>
-            </body></html>
-          `);
-          server.close();
-          reject(new Error("Missing token"));
-          return;
-        }
-
-        // Save credentials
-        const configDir = getConfigDir();
-        if (!fs.existsSync(configDir)) {
-          fs.mkdirSync(configDir, { recursive: true });
-        }
-
-        const credentials = {
-          apiUrl,
-          token: params.token,
-          email: params.email || "",
-          createdAt: new Date().toISOString(),
-        };
-
-        fs.writeFileSync(path.join(configDir, "credentials.json"), JSON.stringify(credentials, null, 2));
-
-        res.writeHead(200, { "Content-Type": "text/html" });
-        res.end(`
-          <html><body style="font-family: system-ui; padding: 40px; text-align: center;">
-            <h2 style="color: #16a34a;">Authenticated!</h2>
-            <p>Logged in as <strong>${params.email || "user"}</strong></p>
-            <p style="color: #666;">You can close this window.</p>
-          </body></html>
-        `);
-
-        server.close();
-
-        console.log(`  Authenticated as ${params.email || "user"}`);
-        console.log(`  Credentials saved to ${path.join(configDir, "credentials.json")}`);
-        console.log();
-
-        resolve();
-      } else {
+      if (url.pathname !== "/callback") {
         res.writeHead(404);
         res.end("Not found");
+        return;
       }
+
+      const params: CallbackParams = {
+        token: url.searchParams.get("token") || undefined,
+        email: url.searchParams.get("email") || undefined,
+        error: url.searchParams.get("error") || undefined,
+      };
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      server.close();
+
+      if (params.error) {
+        res.end(page("Authentication Failed", "#dc2626", `<p>${escapeHtml(params.error)}</p>`));
+        reject(new Error(params.error));
+        return;
+      }
+      if (!params.token) {
+        res.end(page("Invalid Response", "#dc2626", "<p>Missing token in callback.</p>"));
+        reject(new Error("Missing token"));
+        return;
+      }
+
+      const file = saveCredentials(apiUrl, params.token, params.email || "");
+      const who = escapeHtml(params.email || "user");
+      res.end(page("Authenticated!", "#16a34a", `<p>Logged in as <strong>${who}</strong></p>`));
+
+      console.log(`  Authenticated as ${params.email || "user"}`);
+      console.log(`  Credentials saved to ${file}`);
+      console.log();
+      resolve();
     });
 
     // Listen on random port
@@ -160,8 +172,6 @@ function prompt(question: string): Promise<string> {
 }
 
 async function loginManual(apiUrl: string): Promise<void> {
-  apiUrl = apiUrl.replace(/\/+$/, "");
-
   const authorizeUrl = `${apiUrl}/auth/mcp-authorize?callback=manual`;
 
   console.log(`\nAuthenticating with ${apiUrl}...\n`);
@@ -175,27 +185,18 @@ async function loginManual(apiUrl: string): Promise<void> {
     throw new Error("Invalid token — must start with alb_");
   }
 
-  const configDir = getConfigDir();
-  if (!fs.existsSync(configDir)) {
-    fs.mkdirSync(configDir, { recursive: true });
-  }
-
-  const credentials = {
-    apiUrl,
-    token,
-    email: "",
-    createdAt: new Date().toISOString(),
-  };
-
-  fs.writeFileSync(path.join(configDir, "credentials.json"), JSON.stringify(credentials, null, 2));
-
-  console.log(`\n  Credentials saved to ${path.join(configDir, "credentials.json")}\n`);
+  const file = saveCredentials(apiUrl, token, "");
+  console.log(`\n  Credentials saved to ${file}\n`);
 }
 
-const DEFAULT_API_URL = "https://my.albumi.app";
-
 export function runLogin(apiUrlArg?: string, manual?: boolean): void {
-  const apiUrl = apiUrlArg || DEFAULT_API_URL;
+  let apiUrl: string;
+  try {
+    apiUrl = serverOrigin(apiUrlArg || process.env.ALBUMI_API_URL || DEFAULT_API_URL);
+  } catch (err) {
+    console.error(`\nError: ${(err as Error).message}`);
+    process.exit(1);
+  }
   const useManual = manual || isSSH();
 
   const loginFn = useManual ? loginManual(apiUrl) : login(apiUrl);

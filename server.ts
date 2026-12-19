@@ -93,7 +93,13 @@ const rest = process.argv.slice(3);
 
 if (command === "login") {
   const manual = rest.includes("--manual");
-  import("./cli/login.js").then(({ runLogin }) => runLogin(undefined, manual));
+  const servers = rest.filter((a) => !a.startsWith("-"));
+  const unknown = rest.filter((a) => a.startsWith("-") && a !== "--manual");
+  if (unknown.length > 0 || servers.length > 1) {
+    console.error(`Usage: albumi login [<server-url>] [--manual]`);
+    process.exit(1);
+  }
+  import("./cli/login.js").then(({ runLogin }) => runLogin(servers[0], manual));
 } else if (command === "validate") {
   import("./cli/validate.js").then(({ runValidateCli }) =>
     runValidateCli(rest),
@@ -119,7 +125,9 @@ Usage:
   albumi                                   Start MCP stdio server (default when no command)
 
 Authentication:
-  login [--manual]                         Authenticate via browser (--manual: skip browser, copy-paste token)
+  login [<server-url>] [--manual]          Authenticate via browser (--manual: skip browser, copy-paste token)
+                                           Server: the address you open Albumi at; default
+                                           $ALBUMI_API_URL, then https://my.albumi.app
 
 Workspace commands (also exposed as MCP tools):
   pull [--workspace <id>] [-o <file>]      Download workspace as local JSON (lists workspaces if --workspace omitted)
@@ -138,13 +146,17 @@ Exit codes:
 
 Examples:
   albumi login
+  albumi login https://albumi.example.com
   albumi pull --workspace 1234-...
   albumi validate ./workspace.json
   albumi audit ./workspace.json --severity warning
   albumi push ./workspace.json --name "Refactor auth boundary"
 
+Environment (instead of login, e.g. in CI):
+  ALBUMI_API_URL + ALBUMI_API_TOKEN        Server address and an API key (alb_...)
+
 Claude Code setup:
-  albumi login
+  albumi login [<server-url>]
   claude mcp add albumi -- albumi
 `);
 } else if (command) {

@@ -52,10 +52,11 @@ Since validate/audit are deterministic, prefer running them through the CLI when
 Before any operation that hits the server (pull/push), the user must have logged in:
 
 ```bash
-albumi login
+albumi login                              # my.albumi.app
+albumi login https://albumi.example.com   # the user's own Albumi server
 ```
 
-Credentials land in `~/.albumi/credentials.json`. For CI/CD, set `ALBUMI_API_TOKEN` as a secret instead.
+Credentials land in `~/.albumi/credentials.json`. For CI/CD, set `ALBUMI_API_URL` and `ALBUMI_API_TOKEN` (as a secret) instead.
 
 ## Setup (when user asks how to install)
 
@@ -67,6 +68,6 @@ Credentials land in `~/.albumi/credentials.json`. For CI/CD, set `ALBUMI_API_TOK
 /reload-plugins
 ```
 
-Then `albumi login`. The plugin auto-registers the MCP server and installs this skill.
+Then `albumi login` (`albumi login <server-url>` for the user's own server). The plugin auto-registers the MCP server and installs this skill.
 
 **Other MCP clients (Cursor, Claude Desktop, etc.):** point the user to the [README](https://github.com/albumi-eam/albumi-cli#install) — manual `mcpServers` config + `npm install -g @albumi/cli`.

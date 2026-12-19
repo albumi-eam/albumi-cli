@@ -7,14 +7,20 @@
 ## Prerequisites
 
 - **Node.js 24+** recommended (20 minimum).
-- An Albumi account — [sign up](https://my.albumi.app/) if you don't have one.
+- An Albumi account — [sign up](https://my.albumi.app/) if you don't have one, or your own
+  Albumi server.
 
 ## Install
 
 ```bash
 npm install -g @albumi/cli
-albumi login
+albumi login                              # my.albumi.app
+albumi login https://albumi.example.com   # your own server: the address you open Albumi at
 ```
+
+`albumi login` stores the server and an API key in `~/.albumi/credentials.json`. In CI, or
+anywhere a browser is not at hand, set `ALBUMI_API_URL` and `ALBUMI_API_TOKEN` (an API key
+created in Albumi) instead.
 
 Then, in Claude Code, register the plugin (MCP server + routing skill in one step):
 
