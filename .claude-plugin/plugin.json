@@ -1,6 +1,6 @@
 {
   "name": "albumi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Albumi EAM — MCP server + workspace skill for pulling, validating, auditing, and pushing architecture data.",
   "author": {
     "name": "Albumi",

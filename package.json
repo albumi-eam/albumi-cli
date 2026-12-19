@@ -1,6 +1,6 @@
 {
   "name": "@albumi/cli",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Albumi EAM CLI and MCP server — pull, validate, audit, and push workspace data",
   "type": "module",
   "bin": {
