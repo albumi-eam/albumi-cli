@@ -452,23 +452,6 @@ function checkDataQuality(ws: WS, findings: AnalysisFinding[]) {
       });
     }
   }
-
-  // DQ5: Data objects missing classification
-  for (const dobj of ws.dataObjects ?? []) {
-    if (!dobj.classification) {
-      const severity: Severity =
-        dobj.piiFlag || dobj.pciFlag ? "critical" : "warning";
-      findings.push({
-        checkId: "DQ5",
-        category: "data_quality",
-        severity,
-        entityType: "DataObject",
-        entityId: dobj.id,
-        entityName: dobj.name,
-        message: `Missing classification${dobj.piiFlag ? " (PII flagged)" : ""}${dobj.pciFlag ? " (PCI flagged)" : ""}`,
-      });
-    }
-  }
 }
 
 // === Architecture Consistency ===
