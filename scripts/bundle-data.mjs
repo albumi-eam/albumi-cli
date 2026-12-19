@@ -2,14 +2,14 @@
  * Pre-build script: bundles static data into dist/data/ so the published
  * package is self-contained at runtime.
  *
- * 1. If ALBUMI_APP_REPO points at the albumi.app repo (or a sibling ../albumi.app
- *    exists), refresh ./data/workspace.v1.schema.json from the canonical source
- *    under albumi.app/web/public/schemas/. Fails on drift if --strict is set.
+ * 1. If ALBUMI_APP_REPO points at a clone of albumi-eam/albumi (or a sibling ../albumi
+ *    clone exists), refresh ./data/workspace.v1.schema.json from the canonical source
+ *    under web/public/schemas/ there. Fails on drift if --strict is set.
  * 2. Copies ./data/workspace.v1.schema.json → dist/data/
  * 3. Generates dist/data/enums.json (label maps) from ./enums/*.enum.ts
  *
  * The canonical source of the workspace metalanguage is
- *   albumi.app/web/public/schemas/workspace.v1.schema.json
+ *   albumi-eam/albumi: web/public/schemas/workspace.v1.schema.json
  * This script bundles it so @albumi/cli works offline and pinned to its CLI version.
  */
 
@@ -26,10 +26,11 @@ const strict = process.argv.includes('--strict');
 
 fs.mkdirSync(dataDir, { recursive: true });
 
-// --- 0. Refresh local schema from canonical albumi.app source (if reachable) ---
+// --- 0. Refresh local schema from the canonical albumi-eam/albumi source (if reachable) ---
+const sibling = path.resolve(root, '..', 'albumi');
 const canonicalRoot =
   process.env.ALBUMI_APP_REPO ||
-  (fs.existsSync(path.resolve(root, '..', 'albumi.app')) ? path.resolve(root, '..', 'albumi.app') : null);
+  (fs.existsSync(path.join(sibling, 'web', 'public', 'schemas')) ? sibling : null);
 if (canonicalRoot) {
   const canonical = path.join(canonicalRoot, 'web', 'public', 'schemas', 'workspace.v1.schema.json');
   if (fs.existsSync(canonical)) {
@@ -53,7 +54,7 @@ if (canonicalRoot) {
     console.warn(`Canonical schema not found at ${canonical} — using local copy.`);
   }
 } else {
-  console.warn('ALBUMI_APP_REPO not set and no sibling albumi.app found — using local copy.');
+  console.warn('ALBUMI_APP_REPO not set and no sibling ../albumi clone found — using local copy.');
 }
 
 // --- 1. Copy schema ---

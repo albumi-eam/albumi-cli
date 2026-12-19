@@ -51,7 +51,7 @@ interface WorkspaceData {
   initiatives?: Array<{
     id: string;
     organizationId: string;
-    applicationImpacts?: Array<{ applicationId: string }>;
+    scopeItems?: Array<{ entityType?: string; entityId: string }>;
   }>;
 }
 
@@ -224,9 +224,12 @@ export class WorkspaceValidator {
       if (!orgIds.has(init.organizationId)) {
         errors.push({ path: `/initiatives/${i}/organizationId`, message: `References non-existent organization "${init.organizationId}"` });
       }
-      for (const [j, impact] of (init.applicationImpacts ?? []).entries()) {
-        if (!appIds.has(impact.applicationId)) {
-          errors.push({ path: `/initiatives/${i}/applicationImpacts/${j}/applicationId`, message: `References non-existent application "${impact.applicationId}"` });
+      // Like the server: a missing entityType means application.
+      for (const [j, scope] of (init.scopeItems ?? []).entries()) {
+        const isCapability = scope.entityType === "capability";
+        if (!(isCapability ? capIds : appIds).has(scope.entityId)) {
+          const target = isCapability ? "capability" : "application";
+          errors.push({ path: `/initiatives/${i}/scopeItems/${j}/entityId`, message: `References non-existent ${target} "${scope.entityId}"` });
         }
       }
     }

@@ -107,7 +107,7 @@ interface WS {
     timeClassification?: string;
     hostingType?: string;
     cloudProvider?: string;
-    subtype?: string;
+    applicationType?: string;
     dataClassification?: string;
     gdprRelevant?: boolean;
     pciDssRelevant?: boolean;
@@ -150,8 +150,27 @@ interface WS {
     type?: string;
     startDate?: string;
     endDate?: string;
-    applicationImpacts?: Array<{ applicationId: string; impactType: string }>;
+    scopeItems?: InitiativeScopeItem[];
   }>;
+}
+
+/** An initiative's scope as the server exports it: applications and capabilities. */
+interface InitiativeScopeItem {
+  entityType?: string;
+  entityId: string;
+  impactType?: string;
+}
+
+/**
+ * The applications in an initiative's scope with their impact. Like the server, a missing
+ * entityType means application and a missing impactType means Modify.
+ */
+function applicationImpacts(init: {
+  scopeItems?: InitiativeScopeItem[];
+}): Array<{ applicationId: string; impactType: string }> {
+  return (init.scopeItems ?? [])
+    .filter((s) => (s.entityType ?? "application") === "application")
+    .map((s) => ({ applicationId: s.entityId, impactType: s.impactType ?? ImpactType.MODIFY }));
 }
 
 // === Lifecycle Status Helper ===
@@ -180,8 +199,33 @@ function getLifecycleStatus(entity: LifecycleEntity): LifecycleStatusType {
   return LifecycleStatus.UNKNOWN;
 }
 
+/**
+ * The workspace as the server sees it. Export leaves out a field whose value is the server's
+ * default (an absent field is not "unset"), and import fills the default in; the checks read
+ * these fields, so they get the same values here.
+ */
+function withServerDefaults(ws: WS): WS {
+  return {
+    ...ws,
+    organizations: ws.organizations?.map((o) => ({ ...o, status: o.status ?? EntityStatus.ACTIVE })),
+    dataObjects: ws.dataObjects?.map((d) => ({
+      ...d,
+      classification: d.classification ?? DataClassification.INTERNAL,
+    })),
+    integrations: ws.integrations?.map((i) => ({
+      ...i,
+      deliveryPattern: i.deliveryPattern ?? IntegrationDeliveryPattern.REQUEST_RESPONSE,
+    })),
+    initiatives: ws.initiatives?.map((i) => ({
+      ...i,
+      type: i.type ?? InitiativeType.MIGRATION,
+      status: i.status ?? InitiativeStatus.PLANNING,
+    })),
+  };
+}
+
 export function analyzeWorkspace(data: unknown): AnalysisFinding[] {
-  const ws = data as WS;
+  const ws = withServerDefaults(data as WS);
   const findings: AnalysisFinding[] = [];
 
   checkStructuralIntegrity(ws, findings);
@@ -1552,7 +1596,7 @@ function checkInitiativeAlignment(ws: WS, findings: AnalysisFinding[]) {
     }>
   >();
   for (const init of initiatives) {
-    for (const impact of init.applicationImpacts ?? []) {
+    for (const impact of applicationImpacts(init)) {
       const list = appInitiatives.get(impact.applicationId) ?? [];
       list.push({
         initId: init.id,
@@ -1631,11 +1675,11 @@ function checkInitiativeAlignment(ws: WS, findings: AnalysisFinding[]) {
     }
   }
 
-  // IA4: Stale initiative — status planned/active (in_progress), endDate in past
+  // IA4: Stale initiative — status Planning/Active, endDate in past
   for (const init of initiatives) {
     if (
       !init.status ||
-      (init.status !== InitiativeStatus.PLANNED &&
+      (init.status !== InitiativeStatus.PLANNING &&
         init.status !== InitiativeStatus.ACTIVE)
     )
       continue;
@@ -1654,7 +1698,7 @@ function checkInitiativeAlignment(ws: WS, findings: AnalysisFinding[]) {
 
   // IA5: Initiative without application impacts
   for (const init of initiatives) {
-    if (!init.applicationImpacts || init.applicationImpacts.length === 0) {
+    if (applicationImpacts(init).length === 0) {
       findings.push({
         checkId: "IA5",
         category: "initiative_alignment",
@@ -1708,11 +1752,11 @@ function checkInitiativeAlignment(ws: WS, findings: AnalysisFinding[]) {
   // IA7: Decommission initiative (remove impact) but app has integrations not addressed by same initiative
   const integrations = ws.integrations ?? [];
   for (const init of initiatives) {
-    const removeAppIds = (init.applicationImpacts ?? [])
+    const removeAppIds = applicationImpacts(init)
       .filter((i) => i.impactType === ImpactType.REMOVE)
       .map((i) => i.applicationId);
     const allImpactedAppIds = new Set(
-      (init.applicationImpacts ?? []).map((i) => i.applicationId),
+      applicationImpacts(init).map((i) => i.applicationId),
     );
     for (const appId of removeAppIds) {
       const unaddressed: RelatedEntity[] = [];
@@ -1763,10 +1807,10 @@ function checkInitiativeAlignment(ws: WS, findings: AnalysisFinding[]) {
     }
   }
 
-  // IA8: Completed initiative with remove impact, but app still active
+  // IA8: Done initiative with remove impact, but app still active
   for (const init of initiatives) {
-    if (init.status !== InitiativeStatus.COMPLETED) continue;
-    for (const impact of init.applicationImpacts ?? []) {
+    if (init.status !== InitiativeStatus.DONE) continue;
+    for (const impact of applicationImpacts(init)) {
       if (impact.impactType !== ImpactType.REMOVE) continue;
       const app = apps.find((a) => a.id === impact.applicationId);
       if (!app) continue;
@@ -1783,7 +1827,7 @@ function checkInitiativeAlignment(ws: WS, findings: AnalysisFinding[]) {
           entityType: "Application",
           entityId: app.id,
           entityName: app.name,
-          message: `Completed initiative "${init.name}" had "Remove" impact, but app is still ${status}`,
+          message: `Initiative "${init.name}" is Done with a "Remove" impact, but app is still ${status}`,
           relatedEntities: [
             {
               entityType: "Initiative",
@@ -2044,7 +2088,7 @@ function checkRedundancy(ws: WS, findings: AnalysisFinding[]) {
   // Build capability-to-active-apps map
   const capToActiveApps = new Map<
     string,
-    Array<{ id: string; name: string; subtype?: string; time?: string }>
+    Array<{ id: string; name: string; applicationType?: string; time?: string }>
   >();
   for (const app of apps) {
     const status = getLifecycleStatus(app);
@@ -2059,7 +2103,7 @@ function checkRedundancy(ws: WS, findings: AnalysisFinding[]) {
       list.push({
         id: app.id,
         name: app.name,
-        subtype: app.subtype,
+        applicationType: app.applicationType,
         time: app.timeClassification,
       });
       capToActiveApps.set(capRef.capabilityId, list);
@@ -2088,7 +2132,8 @@ function checkRedundancy(ws: WS, findings: AnalysisFinding[]) {
     }
   }
 
-  // RR2: Same capability, same subtype, 2+ active apps
+  // RR2: Same capability, same application type, 2+ active apps. BusinessApplication (the default,
+  // which export leaves out) and Other say nothing about overlap, so only the specific types count.
   for (const [capId, capApps] of capToActiveApps) {
     if (capApps.length < 2) continue;
     const subtypeGroups = new Map<
@@ -2096,10 +2141,11 @@ function checkRedundancy(ws: WS, findings: AnalysisFinding[]) {
       Array<{ id: string; name: string }>
     >();
     for (const app of capApps) {
-      if (!app.subtype) continue;
-      const list = subtypeGroups.get(app.subtype) ?? [];
+      if (!app.applicationType || app.applicationType === "BusinessApplication" || app.applicationType === "Other")
+        continue;
+      const list = subtypeGroups.get(app.applicationType) ?? [];
       list.push({ id: app.id, name: app.name });
-      subtypeGroups.set(app.subtype, list);
+      subtypeGroups.set(app.applicationType, list);
     }
     for (const [subtype, groupApps] of subtypeGroups) {
       if (groupApps.length >= 2) {
@@ -2288,7 +2334,7 @@ function checkMigrationPlanning(ws: WS, findings: AnalysisFinding[]) {
   // MP4: Consolidation initiative targets a tolerate/eliminate app
   for (const init of initiatives) {
     if (init.type !== InitiativeType.CONSOLIDATION) continue;
-    for (const impact of init.applicationImpacts ?? []) {
+    for (const impact of applicationImpacts(init)) {
       const app = appMap.get(impact.applicationId);
       if (!app) continue;
       if (
@@ -2685,7 +2731,7 @@ function checkStrategicAlignment(ws: WS, findings: AnalysisFinding[]) {
   // Build app-to-initiative impacts for checking initiative coverage
   const appHasInitiative = new Set<string>();
   for (const init of initiatives) {
-    for (const impact of init.applicationImpacts ?? []) {
+    for (const impact of applicationImpacts(init)) {
       appHasInitiative.add(impact.applicationId);
     }
   }

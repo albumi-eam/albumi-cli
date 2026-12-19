@@ -2,22 +2,18 @@
 // Run: pnpm generate:enums
 
 export const InitiativeStatus = {
-  DRAFT: 'Draft',
-  PLANNED: 'Planned',
+  PLANNING: 'Planning',
   ACTIVE: 'Active',
-  ON_HOLD: 'OnHold',
-  COMPLETED: 'Completed',
+  DONE: 'Done',
   CANCELLED: 'Cancelled',
 } as const;
 
 export type InitiativeStatusType = (typeof InitiativeStatus)[keyof typeof InitiativeStatus];
 
 export const InitiativeStatusLabel: Record<InitiativeStatusType, string> = {
-  [InitiativeStatus.DRAFT]: 'Draft',
-  [InitiativeStatus.PLANNED]: 'Planned',
+  [InitiativeStatus.PLANNING]: 'Planning',
   [InitiativeStatus.ACTIVE]: 'Active',
-  [InitiativeStatus.ON_HOLD]: 'On Hold',
-  [InitiativeStatus.COMPLETED]: 'Completed',
+  [InitiativeStatus.DONE]: 'Done',
   [InitiativeStatus.CANCELLED]: 'Cancelled',
 };
 

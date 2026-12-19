@@ -4,7 +4,9 @@
   "title": "Albumi Workspace Export",
   "description": "Schema for Albumi EAM workspace data export/import format (v1)",
   "type": "object",
-  "required": ["version"],
+  "required": [
+    "version"
+  ],
   "properties": {
     "$schema": {
       "type": "string",
@@ -128,19 +130,37 @@
     },
     "OrganizationType": {
       "type": "string",
-      "enum": ["Company", "LegalEntity", "Division", "Region", "Department", "Team", "Unit"]
+      "enum": [
+        "Company",
+        "LegalEntity",
+        "Division",
+        "Region",
+        "Department",
+        "Team",
+        "Unit"
+      ]
     },
     "EntityStatus": {
       "type": "string",
-      "enum": ["Active", "Archived"]
+      "enum": [
+        "Active",
+        "Archived"
+      ]
     },
     "WorkspaceRole": {
       "type": "string",
-      "enum": ["Admin", "Contributor", "Viewer"]
+      "enum": [
+        "Admin",
+        "Contributor",
+        "Viewer"
+      ]
     },
     "User": {
       "type": "object",
-      "required": ["id", "email"],
+      "required": [
+        "id",
+        "email"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid",
@@ -152,7 +172,10 @@
           "description": "Email of the backing Account. Used to resolve user on import."
         },
         "name": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Display name within the source workspace."
         },
         "role": {
@@ -164,7 +187,11 @@
     },
     "Organization": {
       "type": "object",
-      "required": ["id", "name", "type"],
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -175,7 +202,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "type": {
@@ -195,15 +225,29 @@
     },
     "StrategicImportance": {
       "type": "string",
-      "enum": ["High", "Medium", "Low"]
+      "enum": [
+        "High",
+        "Medium",
+        "Low"
+      ]
     },
     "MaturityLevel": {
       "type": "string",
-      "enum": ["Initial", "Developing", "Defined", "Managed", "Optimized"]
+      "enum": [
+        "Initial",
+        "Developing",
+        "Defined",
+        "Managed",
+        "Optimized"
+      ]
     },
     "BusinessCapability": {
       "type": "object",
-      "required": ["id", "name", "organizationId"],
+      "required": [
+        "id",
+        "name",
+        "organizationId"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -214,7 +258,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "level": {
@@ -245,11 +292,20 @@
     },
     "DataClassification": {
       "type": "string",
-      "enum": ["Public", "Internal", "Confidential", "Restricted"]
+      "enum": [
+        "Public",
+        "Internal",
+        "Confidential",
+        "Restricted"
+      ]
     },
     "DataObject": {
       "type": "object",
-      "required": ["id", "name", "organizationId"],
+      "required": [
+        "id",
+        "name",
+        "organizationId"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -260,7 +316,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "status": {
@@ -276,7 +335,10 @@
           "type": "boolean"
         },
         "retentionPeriod": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 100
         },
         "capabilityIds": {
@@ -299,11 +361,22 @@
     },
     "LicenseType": {
       "type": "string",
-      "enum": ["OpenSource", "Commercial", "Subscription", "Perpetual", "Freemium"]
+      "enum": [
+        "OpenSource",
+        "Commercial",
+        "Subscription",
+        "Perpetual",
+        "Freemium"
+      ]
     },
     "ITComponent": {
       "type": "object",
-      "required": ["id", "name", "organizationId", "techCategoryId"],
+      "required": [
+        "id",
+        "name",
+        "organizationId",
+        "techCategoryId"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -314,7 +387,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "techCategoryId": {
@@ -322,11 +398,17 @@
           "description": "References a TechCategory in techCategories[]. NOT NULL at the DB level."
         },
         "vendor": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 255
         },
         "version": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 50
         },
         "licenseType": {
@@ -358,7 +440,10 @@
     },
     "TechCategory": {
       "type": "object",
-      "required": ["id", "name"],
+      "required": [
+        "id",
+        "name"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -369,7 +454,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "parentId": {
@@ -389,51 +477,117 @@
     },
     "ApplicationType": {
       "type": "string",
-      "enum": ["BusinessApplication", "DataAndAnalytics", "Collaboration", "CustomerFacing", "Other"]
+      "enum": [
+        "BusinessApplication",
+        "DataAndAnalytics",
+        "Collaboration",
+        "CustomerFacing",
+        "Other"
+      ]
     },
     "HostingType": {
       "type": "string",
-      "enum": ["OnPremise", "Cloud", "Hybrid", "Saas"]
+      "enum": [
+        "OnPremise",
+        "Cloud",
+        "Hybrid",
+        "Saas"
+      ]
     },
     "CloudProvider": {
       "type": "string",
-      "enum": ["Aws", "Azure", "Gcp", "OracleCloud", "IbmCloud", "Other"]
+      "enum": [
+        "Aws",
+        "Azure",
+        "Gcp",
+        "OracleCloud",
+        "IbmCloud",
+        "Other"
+      ]
     },
     "TimeClassification": {
       "type": "string",
-      "enum": ["Tolerate", "Invest", "Migrate", "Eliminate"]
+      "enum": [
+        "Tolerate",
+        "Invest",
+        "Migrate",
+        "Eliminate"
+      ]
     },
     "FitLevel": {
       "type": "string",
-      "enum": ["Excellent", "Adequate", "Insufficient"]
+      "enum": [
+        "Excellent",
+        "Adequate",
+        "Insufficient"
+      ]
     },
     "BusinessCriticality": {
       "type": "string",
-      "enum": ["MissionCritical", "BusinessCritical", "BusinessOperational", "Administrative"]
+      "enum": [
+        "MissionCritical",
+        "BusinessCritical",
+        "BusinessOperational",
+        "Administrative"
+      ]
     },
     "DataObjectOperation": {
       "type": "string",
-      "enum": ["Create", "Read", "Update", "Delete"]
+      "enum": [
+        "Create",
+        "Read",
+        "Update",
+        "Delete"
+      ]
     },
     "PortDirection": {
       "type": "string",
-      "enum": ["Input", "Output"]
+      "enum": [
+        "Input",
+        "Output"
+      ]
     },
     "PortProtocol": {
       "type": "string",
-      "enum": ["Rest", "Soap", "Grpc", "Mq", "Kafka", "File", "Sftp", "Jdbc"]
+      "enum": [
+        "Rest",
+        "Soap",
+        "Grpc",
+        "Mq",
+        "Kafka",
+        "File",
+        "Sftp",
+        "Jdbc"
+      ]
     },
     "PortFormat": {
       "type": "string",
-      "enum": ["Json", "Xml", "Csv", "Avro", "Protobuf"]
+      "enum": [
+        "Json",
+        "Xml",
+        "Csv",
+        "Avro",
+        "Protobuf"
+      ]
     },
     "PortAuthentication": {
       "type": "string",
-      "enum": ["None", "Basic", "Oauth2", "ApiKey", "Mtls"]
+      "enum": [
+        "None",
+        "Basic",
+        "Oauth2",
+        "ApiKey",
+        "Mtls"
+      ]
     },
     "ApplicationInterface": {
       "type": "object",
-      "required": ["id", "name", "direction", "protocol"],
+      "required": [
+        "id",
+        "name",
+        "direction",
+        "protocol"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -444,7 +598,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "direction": {
@@ -457,7 +614,10 @@
           "$ref": "#/$defs/PortFormat"
         },
         "endpoint": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "authentication": {
@@ -468,7 +628,9 @@
     },
     "ApplicationCapabilityRef": {
       "type": "object",
-      "required": ["capabilityId"],
+      "required": [
+        "capabilityId"
+      ],
       "properties": {
         "capabilityId": {
           "$ref": "#/$defs/Uuid"
@@ -478,7 +640,9 @@
     },
     "ApplicationITComponentRef": {
       "type": "object",
-      "required": ["itComponentId"],
+      "required": [
+        "itComponentId"
+      ],
       "properties": {
         "itComponentId": {
           "$ref": "#/$defs/Uuid"
@@ -488,7 +652,9 @@
     },
     "ApplicationDataObjectRef": {
       "type": "object",
-      "required": ["dataObjectId"],
+      "required": [
+        "dataObjectId"
+      ],
       "properties": {
         "dataObjectId": {
           "$ref": "#/$defs/Uuid"
@@ -504,7 +670,11 @@
     },
     "Application": {
       "type": "object",
-      "required": ["id", "name", "organizationId"],
+      "required": [
+        "id",
+        "name",
+        "organizationId"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -515,7 +685,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "applicationType": {
@@ -601,40 +774,100 @@
     },
     "IntegrationType": {
       "type": "string",
-      "enum": ["Api", "FileTransfer", "MessageQueue", "Event", "DataExchange", "DatabaseLink"]
+      "enum": [
+        "Api",
+        "FileTransfer",
+        "MessageQueue",
+        "Event",
+        "DataExchange",
+        "DatabaseLink"
+      ]
     },
     "IntegrationInitiator": {
       "type": "string",
-      "enum": ["Push", "Pull", "EventDriven"]
+      "enum": [
+        "Push",
+        "Pull",
+        "EventDriven"
+      ]
     },
     "IntegrationDeliveryPattern": {
       "type": "string",
-      "enum": ["RequestResponse", "FireAndForget", "PublishSubscribe", "EventDriven", "Batch", "Streaming"]
+      "enum": [
+        "RequestResponse",
+        "FireAndForget",
+        "PublishSubscribe",
+        "EventDriven",
+        "Batch",
+        "Streaming"
+      ]
     },
     "IntegrationFrequency": {
       "type": "string",
-      "enum": ["RealTime", "NearRealTime", "Hourly", "Daily", "Weekly", "Monthly", "OnDemand"]
+      "enum": [
+        "RealTime",
+        "NearRealTime",
+        "Hourly",
+        "Daily",
+        "Weekly",
+        "Monthly",
+        "OnDemand"
+      ]
     },
     "IntegrationProtocol": {
       "type": "string",
-      "enum": ["Https", "Http", "Grpc", "Websocket", "Amqp", "Kafka", "Sftp", "Ftp", "Jdbc", "Odbc", "Soap"]
+      "enum": [
+        "Https",
+        "Http",
+        "Grpc",
+        "Websocket",
+        "Amqp",
+        "Kafka",
+        "Sftp",
+        "Ftp",
+        "Jdbc",
+        "Odbc",
+        "Soap"
+      ]
     },
     "IntegrationDataFormat": {
       "type": "string",
-      "enum": ["Json", "Xml", "Csv", "Protobuf", "Avro", "Parquet", "Binary"]
+      "enum": [
+        "Json",
+        "Xml",
+        "Csv",
+        "Protobuf",
+        "Avro",
+        "Parquet",
+        "Binary"
+      ]
     },
     "IntegrationAuthentication": {
       "type": "string",
-      "enum": ["None", "ApiKey", "Basic", "Oauth2", "Mtls", "Saml", "Jwt"]
+      "enum": [
+        "None",
+        "ApiKey",
+        "Basic",
+        "Oauth2",
+        "Mtls",
+        "Saml",
+        "Jwt"
+      ]
     },
     "IntegrationDataObjectOperation": {
       "type": "string",
-      "enum": ["Create", "Update", "Delete"],
+      "enum": [
+        "Create",
+        "Update",
+        "Delete"
+      ],
       "description": "Operations on integration data objects. Only CUD (no Read) — integrations carry data changes (create/update/delete events), not read operations. Reading is a local application operation."
     },
     "IntegrationDataObjectRef": {
       "type": "object",
-      "required": ["dataObjectId"],
+      "required": [
+        "dataObjectId"
+      ],
       "properties": {
         "dataObjectId": {
           "$ref": "#/$defs/Uuid"
@@ -651,7 +884,9 @@
     },
     "IntegrationMiddlewareRef": {
       "type": "object",
-      "required": ["itComponentId"],
+      "required": [
+        "itComponentId"
+      ],
       "properties": {
         "itComponentId": {
           "$ref": "#/$defs/Uuid"
@@ -661,7 +896,13 @@
     },
     "Integration": {
       "type": "object",
-      "required": ["id", "name", "sourceApplicationId", "targetApplicationId", "organizationId"],
+      "required": [
+        "id",
+        "name",
+        "sourceApplicationId",
+        "targetApplicationId",
+        "organizationId"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -672,7 +913,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "integrationType": {
@@ -748,21 +992,47 @@
     },
     "InitiativeType": {
       "type": "string",
-      "enum": ["Migration", "Modernization", "Consolidation", "Expansion", "Decommission"]
+      "enum": [
+        "Migration",
+        "Modernization",
+        "Consolidation",
+        "Expansion",
+        "Decommission"
+      ]
     },
     "InitiativeStatus": {
       "type": "string",
-      "enum": ["Draft", "Planned", "Active", "OnHold", "Completed", "Cancelled"]
+      "enum": [
+        "Planning",
+        "Active",
+        "Done",
+        "Cancelled"
+      ]
     },
     "ImpactType": {
       "type": "string",
-      "enum": ["Add", "Modify", "Remove"]
+      "enum": [
+        "Add",
+        "Modify",
+        "Remove"
+      ]
     },
-    "InitiativeApplicationImpact": {
+    "InitiativeScopeItem": {
       "type": "object",
-      "required": ["applicationId", "impactType"],
+      "description": "An application or capability in the initiative's scope. impactType applies to applications; import ignores it for capabilities.",
+      "required": [
+        "entityType",
+        "entityId"
+      ],
       "properties": {
-        "applicationId": {
+        "entityType": {
+          "type": "string",
+          "enum": [
+            "application",
+            "capability"
+          ]
+        },
+        "entityId": {
           "$ref": "#/$defs/Uuid"
         },
         "impactType": {
@@ -773,7 +1043,11 @@
     },
     "Initiative": {
       "type": "object",
-      "required": ["id", "name", "organizationId"],
+      "required": [
+        "id",
+        "name",
+        "organizationId"
+      ],
       "properties": {
         "id": {
           "$ref": "#/$defs/Uuid"
@@ -784,7 +1058,10 @@
           "maxLength": 255
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 2000
         },
         "type": {
@@ -805,10 +1082,10 @@
         "ownerUserId": {
           "$ref": "#/$defs/Uuid"
         },
-        "applicationImpacts": {
+        "scopeItems": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/InitiativeApplicationImpact"
+            "$ref": "#/$defs/InitiativeScopeItem"
           }
         }
       },
